@@ -1,218 +1,176 @@
-// Base de datos extendida con múltiples imágenes y opción de video por producto
-let products = [
-    { 
-        id: 1, name: "Saco Ejecutivo de Lino", price: 145.00, brand: "PH Premium", gender: "Hombre",
-        sizes: ["S", "M", "L", "XL"], colors: ["Azul Marino", "Beige"], 
-        description: "Saco ejecutivo ligero, perfecto para climas cálidos. Confeccionado en lino de alta calidad con forro interior de seda.",
-        images: [
-            "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&q=80",
-            "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=600&q=80",
-            "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&q=80"
-        ] 
-    },
-    { 
-        id: 2, name: "Blusa de Seda Minimalista", price: 55.00, brand: "PH Essential", gender: "Mujer",
-        sizes: ["XS", "S", "M"], colors: ["Blanco", "Negro", "Vino"], 
-        description: "Blusa de seda de corte limpio y minimalista. Ideal para conjuntos formales o casuales elegantes.",
-        images: [
-            "https://images.unsplash.com/photo-1551028719-0125fd6b9eb4?w=600&q=80",
-            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&q=80"
-        ] 
-    },
-    { 
-        id: 3, name: "Hoodie Urbano Oversize", price: 45.00, brand: "PH Street", gender: "Unisex",
-        sizes: ["M", "L", "XL", "XXL"], colors: ["Gris", "Negro", "Verde Olivo"], 
-        description: "Sudadera holgada de algodón pesado. Ideal para un look urbano y relajado.",
-        images: [
-            "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&q=80",
-            "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&q=80"
-        ] 
-    },
-    { 
-        id: 4, name: "Vestido Midi Floreado", price: 78.00, brand: "PH Exclusive", gender: "Mujer",
-        sizes: ["S", "M", "L"], colors: ["Rosa Pastel", "Azul Cielo"], 
-        description: "Vestido midi con estampado floral sutil, tejido fresco y caída elegante para eventos casuales diurnos.",
-        images: [
-            "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600&q=80",
-            "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&q=80"
-        ] 
-    },
-    { 
-        id: 5, name: "Pantalón Chino Casual", price: 62.00, brand: "PH Casual", gender: "Hombre",
-        sizes: ["30", "32", "34", "36"], colors: ["Caqui", "Azul Marino", "Gris"], 
-        description: "Pantalón chino de corte moderno, cómodo y versátil para el día a día u oficina moderna.",
-        images: [
-            "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=600&q=80",
-            "https://images.unsplash.com/photo-1479064555552-3ef4979f8908?w=600&q=80"
-        ] 
-    },
-    { 
-        id: 6, name: "Conjunto Deportivo Infantil", price: 35.00, brand: "PH Kids", gender: "Niños",
-        sizes: ["4A", "6A", "8A", "10A"], colors: ["Rojo", "Azul", "Negro"], 
-        description: "Conjunto deportivo suave y resistente, diseñado especialmente para la comodidad y movilidad de los niños.",
-        images: [
-            "https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?w=600&q=80",
-            "https://images.unsplash.com/photo-1503944563490-ab10b374d57a?w=600&q=80"
-        ] 
-    }
-];
-
-// Configuración de Redes Sociales
+// --- 1. CONFIGURACIÓN Y UTILIDADES ---
 const CONTACT_INFO = {
-    whatsappPhone: "1234567890",
+    whatsappPhone: "+5804141682547", // Formato sin espacios
     instagramUrl: "https://instagram.com/tu_usuario",
-    facebookUrl: "https://facebook.com/tu_pagina",
-    tiktokUrl: "https://tiktok.com/@tu_usuario"
+    facebookUrl: "https://facebook.com/tu_pagina"
 };
 
-let isLoggedIn = false;
+// Formateador de moneda profesional (Adaptado a estándar VE/USD)
+const formatPrice = (price) => {
+    return new Intl.NumberFormat('es-VE', { 
+        style: 'currency', 
+        currency: 'USD' 
+    }).format(price);
+};
+
+// Optimizador de rendimiento (Debounce)
+const debounce = (func, wait) => {
+    let timeout;
+    return (...args) => {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func(...args), wait);
+    };
+};
+
+const showToast = (message, type = 'success') => {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    if (type === 'error') toast.style.backgroundColor = '#d9534f';
+    container.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+};
+
+// --- 2. GESTIÓN DE DATOS ---
+let products = JSON.parse(localStorage.getItem('ph_products')) || [];
+let shoppingCart = JSON.parse(localStorage.getItem('ph_cart')) || [];
+
+// Base de datos inicial por defecto
+if (products.length === 0) {
+    products = [
+        { id: 1, name: "Saco Ejecutivo de Lino", price: 145.00, brand: "PH Premium", gender: "Hombre", sizes: ["S", "M", "L", "XL"], colors: ["Azul Marino", "Beige"], description: "Saco ejecutivo ligero.", images: ["https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&q=80"] },
+        // ... (Agrega aquí tus otros productos por defecto)
+    ];
+    localStorage.setItem('ph_products', JSON.stringify(products));
+}
+
+const saveCart = () => {
+    localStorage.setItem('ph_cart', JSON.stringify(shoppingCart));
+    const totalItems = shoppingCart.reduce((acc, item) => acc + (item.qty || 1), 0);
+    document.getElementById('nav-cart-count').textContent = totalItems;
+};
+saveCart(); // Inicializar contador
+
+// --- 3. NAVEGACIÓN ---
 let currentFilter = "Todos";
 let searchQuery = "";
+let currentSort = "default";
 
-// Referencias del DOM
 const views = {
     catalog: document.getElementById('view-catalog'),
     detail: document.getElementById('view-detail'),
+    cart: document.getElementById('view-cart'),
     login: document.getElementById('view-login'),
     admin: document.getElementById('view-admin')
 };
-const btnCatalog = document.getElementById('btn-catalog');
-const btnLogout = document.getElementById('btn-logout');
 
-// Navegación
-function switchView(viewName) {
+const switchView = (viewName) => {
     Object.values(views).forEach(v => v.classList.remove('active'));
     views[viewName].classList.add('active');
     
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    
     if (viewName === 'catalog') {
-        btnCatalog.classList.add('active');
+        document.getElementById('btn-catalog').classList.add('active');
         renderCatalog();
-    } else {
-        btnCatalog.classList.remove('active');
+    } else if (viewName === 'cart') {
+        document.getElementById('btn-cart').classList.add('active');
+        renderCart();
+    } else if (viewName === 'admin') {
+        renderAdminTable();
     }
-
-    if (viewName === 'admin') renderAdminTable();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+};
 
-btnCatalog.addEventListener('click', () => switchView('catalog'));
+document.getElementById('btn-catalog').addEventListener('click', () => switchView('catalog'));
+document.getElementById('btn-cart').addEventListener('click', () => switchView('cart'));
 document.getElementById('btn-back-catalog').addEventListener('click', () => switchView('catalog'));
-btnLogout.addEventListener('click', () => {
-    isLoggedIn = false;
-    btnLogout.classList.add('hidden');
-    switchView('catalog');
-});
 
-// Doble clic en logo abre Login de Admin
-document.getElementById('secret-admin-trigger').addEventListener('dblclick', () => {
-    isLoggedIn ? switchView('admin') : switchView('login');
-});
-
-// --- SISTEMA DE FILTRADO Y BÚSQUEDA ---
-document.getElementById('search-input').addEventListener('input', (e) => {
+// --- 4. CATÁLOGO Y BÚSQUEDA ---
+const handleSearch = debounce((e) => {
     searchQuery = e.target.value.toLowerCase().trim();
+    renderCatalog();
+}, 300);
+document.getElementById('search-input').addEventListener('input', handleSearch);
+
+document.getElementById('sort-select').addEventListener('change', (e) => {
+    currentSort = e.target.value;
     renderCatalog();
 });
 
-const filterButtons = document.querySelectorAll('.filter-btn');
-filterButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-        filterButtons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentFilter = btn.getAttribute('data-filter');
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        currentFilter = e.target.getAttribute('data-filter');
         renderCatalog();
     });
 });
 
-// Renderizado del Catálogo
-function renderCatalog() {
+const renderCatalog = () => {
     const container = document.getElementById('product-container');
-    const noResultsMsg = document.getElementById('no-results');
+    const noResults = document.getElementById('no-results');
     container.innerHTML = '';
     
-    const filteredProducts = products.filter(prod => {
-        const matchesCategory = (currentFilter === "Todos" || prod.gender === currentFilter);
-        const matchesSearch = prod.name.toLowerCase().includes(searchQuery) || 
-                              prod.brand.toLowerCase().includes(searchQuery);
-        return matchesCategory && matchesSearch;
+    let filtered = products.filter(p => {
+        const catMatch = currentFilter === "Todos" || p.gender === currentFilter;
+        const searchMatch = p.name.toLowerCase().includes(searchQuery) || p.brand.toLowerCase().includes(searchQuery);
+        return catMatch && searchMatch;
     });
 
-    if (filteredProducts.length === 0) {
-        noResultsMsg.classList.remove('hidden');
-        return;
-    } else {
-        noResultsMsg.classList.add('hidden');
+    if (currentSort === "price-asc") {
+        filtered.sort((a, b) => a.price - b.price);
+    } else if (currentSort === "price-desc") {
+        filtered.sort((a, b) => b.price - a.price);
+    } else if (currentSort === "name-asc") {
+        filtered.sort((a, b) => a.name.localeCompare(b.name));
     }
 
-    filteredProducts.forEach(prod => {
+    if (filtered.length === 0) {
+        noResults.classList.remove('hidden');
+        return;
+    }
+    noResults.classList.add('hidden');
+
+    filtered.forEach(prod => {
         const card = document.createElement('div');
         card.className = 'product-card';
         card.onclick = () => openProductDetail(prod.id);
-        
-        // Muestra la primera imagen como miniatura principal del catálogo
-        const mainImg = (prod.images && prod.images.length > 0) ? prod.images[0].trim() : '';
-
+        const mainImg = prod.images[0] || '';
         card.innerHTML = `
-            <img src="${mainImg}" alt="${prod.name}" class="product-img">
+            <img src="${mainImg}" alt="${prod.name}" class="product-img" loading="lazy">
             <div class="product-info">
                 <h3>${prod.name}</h3>
-                <p>$${prod.price.toFixed(2)}</p>
+                <p>${formatPrice(prod.price)}</p>
                 <span class="gender-tag-small">${prod.gender}</span>
             </div>
         `;
         container.appendChild(card);
     });
-}
+};
 
-// Vista Detalle del Producto con Galería de Fotos y Video
-function openProductDetail(id) {
+// --- 5. DETALLE DE PRODUCTO ---
+window.openProductDetail = (id) => {
     const prod = products.find(p => p.id === id);
     const container = document.getElementById('product-detail-container');
     
-    const sizesHtml = prod.sizes.map(s => `<span class="badge">${s.trim()}</span>`).join('');
-    const colorsHtml = prod.colors.map(c => `<span class="badge">${c.trim()}</span>`).join('');
-    const msg = encodeURIComponent(`Hola, me interesa el producto "${prod.name}" (Género: ${prod.gender} | Precio: $${prod.price}). ¿Podrían darme más información?`);
-    const whatsappLink = `https://wa.me/${CONTACT_INFO.whatsappPhone}?text=${msg}`;
-
-    const mediaList = prod.images.map(m => m.trim()).filter(m => m !== "");
-    const firstMedia = mediaList.length > 0 ? mediaList[0] : "";
-
-    // Función auxiliar para saber si es un video (.mp4 u otros)
-    function isVideo(url) {
-        return url.endsWith('.mp4') || url.includes('video/');
-    }
-
-    // Render inicial del visor multimedia principal
-    let mainMediaHtml = isVideo(firstMedia) 
-        ? `<video src="${firstMedia}" controls autoplay muted></video>` 
-        : `<img src="${firstMedia}" alt="${prod.name}">`;
-
-    // Render de las miniaturas del carrusel
-    let thumbnailsHtml = '';
-    mediaList.forEach((media, index) => {
-        const activeClass = index === 0 ? 'active' : '';
-        const isVid = isVideo(media);
-        const thumbClass = isVid ? 'thumbnail-item video-thumb' : 'thumbnail-item';
-        
-        let thumbContent = isVid 
-            ? `<video src="${media}"></video>` 
-            : `<img src="${media}" alt="Vista previa">`;
-
-        thumbnailsHtml += `
-            <div class="${thumbClass} ${activeClass}" data-index="${index}" onclick="changeMainMedia('${media}', this)">
-                ${thumbContent}
-            </div>
-        `;
-    });
+    const sizes = prod.sizes.map(s => `<option value="${s.trim()}">${s.trim()}</option>`).join('');
+    const colors = prod.colors.map(c => `<option value="${c.trim()}">${c.trim()}</option>`).join('');
+    const thumbnails = prod.images.map((img, index) => `
+        <div class="thumbnail-item ${index === 0 ? 'active' : ''}" onclick="changeMainImage(this, '${img}')">
+            <img src="${img}" alt="thumbnail">
+        </div>
+    `).join('');
 
     container.innerHTML = `
         <div class="media-gallery">
-            <div class="main-media-container" id="main-media-display">
-                ${mainMediaHtml}
-            </div>
-            <div class="thumbnails-container">
-                ${thumbnailsHtml}
-            </div>
+            <div class="main-media-container"><img id="main-detail-img" src="${prod.images[0]}" alt="${prod.name}"></div>
+            ${prod.images.length > 1 ? `<div class="thumbnails-container">${thumbnails}</div>` : ''}
         </div>
         <div class="detail-info">
             <div class="brand-gender-wrapper">
@@ -220,122 +178,235 @@ function openProductDetail(id) {
                 <span class="gender-badge">${prod.gender}</span>
             </div>
             <h2>${prod.name}</h2>
-            <div class="detail-price">$${prod.price.toFixed(2)}</div>
+            <div class="detail-price">${formatPrice(prod.price)}</div>
             <p class="detail-desc">${prod.description}</p>
             
             <div class="spec-group">
-                <h4>Colores Disponibles</h4>
-                <div class="badges-container">${colorsHtml}</div>
+                <label><strong>Color:</strong></label>
+                <select id="select-color" class="option-select">${colors}</select>
+            </div>
+            <div class="spec-group">
+                <label><strong>Talla:</strong></label>
+                <select id="select-size" class="option-select">${sizes}</select>
             </div>
             
-            <div class="spec-group">
-                <h4>Tallas Disponibles</h4>
-                <div class="badges-container">${sizesHtml}</div>
-            </div>
-
-            <h4 class="contact-section-title">Hablar con un asesor</h4>
-            <div class="social-contact-grid">
-                <a href="${whatsappLink}" target="_blank" class="contact-btn btn-whatsapp">WhatsApp</a>
-                <a href="${CONTACT_INFO.instagramUrl}" target="_blank" class="contact-btn btn-instagram">Instagram</a>
-                <a href="${CONTACT_INFO.facebookUrl}" target="_blank" class="contact-btn btn-facebook">Facebook</a>
-                <a href="${CONTACT_INFO.tiktokUrl}" target="_blank" class="contact-btn btn-tiktok">TikTok</a>
-            </div>
+            <button onclick="addToCart(${prod.id})" class="btn-add-cart">Añadir al Carrito</button>
         </div>
     `;
     switchView('detail');
-}
-
-// Función global para cambiar la foto/video principal al hacer clic en las miniaturas
-window.changeMainMedia = function(url, element) {
-    const displayContainer = document.getElementById('main-media-display');
-    
-    if (url.endsWith('.mp4') || url.includes('video/')) {
-        displayContainer.innerHTML = `<video src="${url}" controls autoplay></video>`;
-    } else {
-        displayContainer.innerHTML = `<img src="${url}" alt="Vista detallada">`;
-    }
-
-    // Actualizar clase activa en miniaturas
-    document.querySelectorAll('.thumbnail-item').forEach(thumb => thumb.classList.remove('active'));
-    element.classList.add('active');
 };
 
-// Lógica de Login
-document.getElementById('login-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const user = document.getElementById('username').value;
-    const pass = document.getElementById('password').value;
-    const errorMsg = document.getElementById('login-error');
+window.changeMainImage = (el, src) => {
+    document.getElementById('main-detail-img').src = src;
+    document.querySelectorAll('.thumbnail-item').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+};
 
-    if (user === 'admin' && pass === '1234') {
-        isLoggedIn = true;
-        errorMsg.textContent = '';
-        btnLogout.classList.remove('hidden');
-        document.getElementById('login-form').reset();
-        switchView('admin');
+window.addToCart = (id) => {
+    const prod = products.find(p => p.id === id);
+    const color = document.getElementById('select-color').value;
+    const size = document.getElementById('select-size').value;
+    
+    const existing = shoppingCart.find(item => item.id === id && item.color === color && item.size === size);
+    
+    if (existing) {
+        existing.qty += 1;
     } else {
-        errorMsg.textContent = 'Credenciales incorrectas.';
+        shoppingCart.push({
+            id: prod.id, name: prod.name, price: prod.price,
+            color: color, size: size, image: prod.images[0], qty: 1
+        });
+    }
+    saveCart();
+    showToast("Producto añadido 🛒");
+};
+
+// --- 6. CARRITO Y CHECKOUT ---
+const renderCart = () => {
+    const container = document.getElementById('cart-container');
+    const summary = document.getElementById('cart-summary');
+    const clearBtn = document.getElementById('btn-clear-cart');
+    container.innerHTML = '';
+    
+    if (shoppingCart.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon">🛒</div>
+                <h2>Tu carrito está vacío</h2>
+                <button onclick="switchView('catalog')" class="secondary-btn" style="margin-top:1rem; width: auto; padding: 0.8rem 2rem;">Volver a la tienda</button>
+            </div>`;
+        summary.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+    }
+
+    clearBtn.classList.remove('hidden');
+    let total = 0;
+    shoppingCart.forEach((item, index) => {
+        const qty = item.qty || 1;
+        total += (item.price * qty);
+        container.innerHTML += `
+            <div class="cart-item">
+                <div class="cart-item-info">
+                    <img src="${item.image}" class="cart-item-img">
+                    <div>
+                        <h4>${item.name}</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-light);">Talla: ${item.size} | Color: ${item.color}</p>
+                        <strong>${formatPrice(item.price * qty)}</strong>
+                    </div>
+                </div>
+                <div class="cart-item-controls">
+                    <div class="cart-item-qty">
+                        <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
+                        <input type="text" class="qty-input" value="${qty}" readonly>
+                        <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
+                    </div>
+                    <button onclick="removeFromCart(${index})" class="action-btn btn-delete">Quitar</button>
+                </div>
+            </div>
+        `;
+    });
+    document.getElementById('cart-total').textContent = formatPrice(total);
+    summary.classList.remove('hidden');
+};
+
+window.updateQty = (index, delta) => {
+    if (!shoppingCart[index].qty) shoppingCart[index].qty = 1;
+    shoppingCart[index].qty += delta;
+    if (shoppingCart[index].qty <= 0) {
+        shoppingCart.splice(index, 1);
+    }
+    saveCart();
+    renderCart();
+};
+
+window.removeFromCart = (index) => {
+    shoppingCart.splice(index, 1);
+    saveCart();
+    renderCart();
+};
+
+document.getElementById('btn-clear-cart').addEventListener('click', () => {
+    if (confirm('¿Estás seguro de vaciar todo el carrito?')) {
+        shoppingCart = [];
+        saveCart();
+        renderCart();
+        showToast("Carrito vaciado");
     }
 });
 
-// Lógica CRUD de Administración
-const formContainer = document.getElementById('product-form-container');
-const productForm = document.getElementById('product-form');
-const formTitle = document.getElementById('form-title');
+// Lógica del Modal de Checkout
+const modal = document.getElementById('checkout-modal');
+document.getElementById('btn-checkout').addEventListener('click', () => modal.classList.remove('hidden'));
+document.getElementById('close-checkout').addEventListener('click', () => modal.classList.add('hidden'));
+
+document.getElementById('checkout-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('client-name').value;
+    const city = document.getElementById('client-city').value;
+    const payment = document.getElementById('client-payment').value;
+    
+    let message = `Hola Comercializadora PH, soy *${name}* de *${city}*.\nMe interesa realizar el siguiente pedido pagando por *${payment}*:\n\n`;
+    let total = 0;
+    
+    shoppingCart.forEach(item => {
+        const qty = item.qty || 1;
+        message += `- ${qty}x ${item.name} (Talla: ${item.size}, Color: ${item.color}) - ${formatPrice(item.price * qty)}\n`;
+        total += (item.price * qty);
+    });
+    
+    message += `\n*Total Estimado: ${formatPrice(total)}*`;
+    window.open(`https://wa.me/${CONTACT_INFO.whatsappPhone}?text=${encodeURIComponent(message)}`, '_blank');
+    
+    shoppingCart = [];
+    saveCart();
+    modal.classList.add('hidden');
+    switchView('catalog');
+    showToast("¡Redirigiendo a WhatsApp!");
+});
+
+// --- 7. ADMINISTRACIÓN ---
+document.getElementById('footer-admin-link').addEventListener('click', (e) => {
+    e.preventDefault();
+    switchView('login');
+});
+
+document.getElementById('prod-images').addEventListener('input', (e) => {
+    const urls = e.target.value.split(',').map(i => i.trim()).filter(i => i !== "");
+    let previewContainer = document.getElementById('img-preview-container');
+    if (!previewContainer) {
+        previewContainer = document.createElement('div');
+        previewContainer.id = 'img-preview-container';
+        previewContainer.style.display = 'flex';
+        previewContainer.style.gap = '10px';
+        previewContainer.style.marginTop = '10px';
+        e.target.parentNode.appendChild(previewContainer);
+    }
+    previewContainer.innerHTML = urls.map(url => `<img src="${url}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;" onerror="this.style.display='none'">`).join('');
+});
+
+document.getElementById('login-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (document.getElementById('password').value === '1234') { // Mock Login
+        switchView('admin');
+        showToast("Bienvenido");
+    } else {
+        document.getElementById('login-error').textContent = 'Credenciales incorrectas.';
+    }
+});
 
 document.getElementById('btn-add-new').addEventListener('click', () => {
-    productForm.reset();
+    document.getElementById('product-form').reset();
     document.getElementById('prod-id').value = '';
-    formTitle.textContent = 'Agregar Nuevo Producto';
-    formContainer.classList.remove('hidden');
+    document.getElementById('product-form-container').classList.remove('hidden');
 });
 
-document.getElementById('btn-cancel-form').addEventListener('click', () => {
-    formContainer.classList.add('hidden');
-});
-
-productForm.addEventListener('submit', (e) => {
+document.getElementById('product-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const idField = document.getElementById('prod-id').value;
     
+    const price = parseFloat(document.getElementById('prod-price').value);
+    const images = document.getElementById('prod-images').value.split(',').map(i => i.trim()).filter(i => i !== "");
+
+    // Validaciones
+    if (price <= 0) return showToast("El precio debe ser mayor a 0", "error");
+    if (images.length === 0) return showToast("Se requiere al menos una imagen válida", "error");
+
     const newProduct = {
         name: document.getElementById('prod-name').value,
-        price: parseFloat(document.getElementById('prod-price').value),
-        brand: document.getElementById('prod-brand').value,
+        price, brand: document.getElementById('prod-brand').value,
         gender: document.getElementById('prod-gender').value,
         sizes: document.getElementById('prod-sizes').value.split(','),
         colors: document.getElementById('prod-colors').value.split(','),
         description: document.getElementById('prod-desc').value,
-        images: document.getElementById('prod-images').value.split(',')
+        images
     };
 
+    const idField = document.getElementById('prod-id').value;
     if (idField) {
-        const index = products.findIndex(p => p.id == idField);
         newProduct.id = parseInt(idField);
+        const index = products.findIndex(p => p.id === newProduct.id);
         products[index] = newProduct;
+        showToast("Actualizado correctamente");
     } else {
-        newProduct.id = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
+        newProduct.id = products.length ? Math.max(...products.map(p => p.id)) + 1 : 1;
         products.push(newProduct);
+        showToast("Creado con éxito");
     }
     
-    formContainer.classList.add('hidden');
+    localStorage.setItem('ph_products', JSON.stringify(products));
+    document.getElementById('product-form-container').classList.add('hidden');
     renderAdminTable();
 });
 
-function renderAdminTable() {
+const renderAdminTable = () => {
     const tbody = document.getElementById('admin-product-list');
     tbody.innerHTML = '';
-    
     products.forEach(prod => {
-        const firstImg = (prod.images && prod.images.length > 0) ? prod.images[0].trim() : '';
         tbody.innerHTML += `
             <tr>
-                <td>
-                    <img src="${firstImg}" alt="${prod.name}">
-                    <span style="font-weight:500">${prod.name}</span>
-                </td>
+                <td><img src="${prod.images[0]}" alt=""><span style="font-weight:500">${prod.name}</span></td>
                 <td><span class="badge">${prod.gender}</span></td>
-                <td>$${prod.price.toFixed(2)}</td>
+                <td>${formatPrice(prod.price)}</td>
                 <td>
                     <button class="action-btn btn-edit" onclick="editProduct(${prod.id})">Editar</button>
                     <button class="action-btn btn-delete" onclick="deleteProduct(${prod.id})">Eliminar</button>
@@ -343,31 +414,53 @@ function renderAdminTable() {
             </tr>
         `;
     });
-}
-
-window.editProduct = function(id) {
-    const prod = products.find(p => p.id === id);
-    document.getElementById('prod-id').value = prod.id;
-    document.getElementById('prod-name').value = prod.name;
-    document.getElementById('prod-price').value = prod.price;
-    document.getElementById('prod-brand').value = prod.brand;
-    document.getElementById('prod-gender').value = prod.gender;
-    document.getElementById('prod-sizes').value = prod.sizes.join(', ');
-    document.getElementById('prod-colors').value = prod.colors.join(', ');
-    document.getElementById('prod-desc').value = prod.description;
-    document.getElementById('prod-images').value = prod.images.join(', ');
-    
-    formTitle.textContent = 'Editar Producto';
-    formContainer.classList.remove('hidden');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
-window.deleteProduct = function(id) {
-    if(confirm('¿Estás seguro de eliminar este producto del catálogo?')) {
+window.deleteProduct = (id) => {
+    if(confirm('¿Eliminar producto?')) {
         products = products.filter(p => p.id !== id);
+        localStorage.setItem('ph_products', JSON.stringify(products));
         renderAdminTable();
+        showToast("Eliminado", "error");
     }
 };
 
-// Inicializar
+// Init
 renderCatalog();
+
+// --- 8. INSTALACIÓN APP (PWA) Y ADMIN ---
+document.querySelector('.nav-brand').addEventListener('dblclick', () => switchView('login'));
+
+let deferredPrompt;
+const installBtn = document.getElementById('btn-install-app');
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then(reg => {
+            console.log('ServiceWorker registrado', reg);
+        }).catch(err => {
+            console.log('Error al registrar ServiceWorker', err);
+        });
+    });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) {
+        installBtn.style.display = 'flex';
+    }
+});
+
+if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                installBtn.style.display = 'none';
+            }
+            deferredPrompt = null;
+        }
+    });
+}
