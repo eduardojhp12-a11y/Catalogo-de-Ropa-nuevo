@@ -4,30 +4,40 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catálogo Premium - Comercializadora PH</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1a1a1a">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <!-- Barra de Navegación -->
     <nav class="navbar">
-        <div class="nav-brand" id="secret-admin-trigger" title="Comercializadora PH">Comercializadora PH</div>
+        <div class="nav-brand">Comercializadora PH</div>
         <div class="nav-links">
             <button id="btn-catalog" class="nav-btn active">Catálogo</button>
+            <button id="btn-cart" class="nav-btn">🛒 Carrito (<span id="nav-cart-count">0</span>)</button>
             <button id="btn-logout" class="nav-btn hidden">Salir del Panel</button>
         </div>
     </nav>
 
-    <!-- Vista: Catálogo Principal -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Vista: Catálogo -->
     <main id="view-catalog" class="view-section active">
         <header class="section-header">
             <h1>Colección Exclusiva</h1>
             <p>Descubre nuestra selección de piezas premium.</p>
         </header>
 
-        <!-- Barra de Búsqueda y Filtros por Categoría/Género -->
         <div class="shop-controls">
             <div class="search-box">
                 <input type="text" id="search-input" placeholder="Buscar producto por nombre o marca...">
+                <select id="sort-select" class="custom-select sort-select">
+                    <option value="default">Relevancia</option>
+                    <option value="price-asc">Precio: Menor a Mayor</option>
+                    <option value="price-desc">Precio: Mayor a Menor</option>
+                    <option value="name-asc">Nombre: A-Z</option>
+                </select>
             </div>
             <div class="category-filters" id="category-filters">
                 <button class="filter-btn active" data-filter="Todos">Todos</button>
@@ -38,30 +48,64 @@
             </div>
         </div>
 
-        <!-- Contenedor del Catálogo -->
-        <div class="catalog-grid" id="product-container">
-            <!-- Productos renderizados por JS -->
-        </div>
-
-        <!-- Mensaje si no hay resultados -->
+        <div class="catalog-grid" id="product-container"></div>
         <div id="no-results" class="no-results hidden">
             <p>No se encontraron productos que coincidan con tu búsqueda.</p>
         </div>
     </main>
 
-    <!-- Vista: Detalle del Producto -->
+    <!-- Vista: Detalle -->
     <main id="view-detail" class="view-section">
         <button id="btn-back-catalog" class="secondary-btn back-btn">← Volver al Catálogo</button>
-        <div class="product-detail-layout" id="product-detail-container">
-            <!-- Detalles renderizados por JS -->
+        <div class="product-detail-layout" id="product-detail-container"></div>
+    </main>
+
+    <!-- Vista: Carrito -->
+    <main id="view-cart" class="view-section">
+        <header class="section-header">
+            <h1>Tu Cotización</h1>
+            <p>Revisa tus productos antes de enviar el pedido.</p>
+        </header>
+        <div class="cart-actions-header">
+            <button id="btn-clear-cart" class="secondary-btn hidden" style="width:auto; margin-bottom: 1rem;">🗑️ Vaciar Carrito</button>
+        </div>
+        <div id="cart-container" class="cart-container"></div>
+        <div class="cart-summary hidden" id="cart-summary">
+            <h3>Total Estimado: <span id="cart-total">0.00</span></h3>
+            <button id="btn-checkout" class="primary-btn btn-whatsapp" style="margin-top: 1rem;">Completar Pedido</button>
         </div>
     </main>
 
-    <!-- Vista: Login de Admin (Oculto) -->
+    <!-- Modal de Checkout (NUEVO) -->
+    <div id="checkout-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" id="close-checkout">&times;</span>
+            <h2>Datos de Envío</h2>
+            <form id="checkout-form">
+                <div class="input-group">
+                    <input type="text" id="client-name" required placeholder="Tu Nombre y Apellido">
+                </div>
+                <div class="input-group">
+                    <input type="text" id="client-city" required placeholder="Ciudad de Envío">
+                </div>
+                <div class="input-group">
+                    <select id="client-payment" class="custom-select" required>
+                        <option value="" disabled selected>Método de Pago Preferido</option>
+                        <option value="Transferencia">Transferencia Bancaria</option>
+                        <option value="Pago Movil">Pago Móvil</option>
+                        <option value="Efectivo">Efectivo / Divisas</option>
+                        <option value="Zelle">Zelle</option>
+                    </select>
+                </div>
+                <button type="submit" class="primary-btn btn-whatsapp">Enviar a WhatsApp</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Vista: Login -->
     <main id="view-login" class="view-section">
         <div class="login-card">
             <h2>Acceso Restringido</h2>
-            <p>Área de administración de Comercializadora PH.</p>
             <form id="login-form">
                 <div class="input-group">
                     <input type="text" id="username" required placeholder="Usuario">
@@ -71,11 +115,12 @@
                 </div>
                 <button type="submit" class="primary-btn">Ingresar al Sistema</button>
                 <p id="login-error" class="error-msg"></p>
+                <p class="warning-text" style="font-size: 0.8rem; color: #888; margin-top: 1rem;">*Nota: Sistema de demostración. En producción, conectar a Backend.</p>
             </form>
         </div>
     </main>
 
-    <!-- Vista: Panel de Administración -->
+    <!-- Vista: Admin -->
     <main id="view-admin" class="view-section">
         <header class="section-header admin-header">
             <div>
@@ -85,27 +130,24 @@
             <button id="btn-add-new" class="primary-btn">+ Nuevo Producto</button>
         </header>
 
-        <!-- Formulario Admin -->
         <div id="product-form-container" class="admin-form-container hidden">
             <h3 id="form-title">Agregar Producto</h3>
             <form id="product-form">
                 <input type="hidden" id="prod-id">
-                
                 <div class="form-row">
                     <div class="input-group">
                         <label>Nombre del Producto</label>
                         <input type="text" id="prod-name" required>
                     </div>
                     <div class="input-group">
-                        <label>Precio ($)</label>
-                        <input type="number" step="0.01" id="prod-price" required>
+                        <label>Precio</label>
+                        <input type="number" step="0.01" min="0.1" id="prod-price" required>
                     </div>
                 </div>
-
                 <div class="form-row">
                     <div class="input-group">
                         <label>Marca</label>
-                        <input type="text" id="prod-brand" placeholder="Ej: PH Exclusive" required>
+                        <input type="text" id="prod-brand" required>
                     </div>
                     <div class="input-group">
                         <label>Género</label>
@@ -117,29 +159,24 @@
                         </select>
                     </div>
                 </div>
-
                 <div class="form-row">
                     <div class="input-group">
                         <label>Tallas (separadas por coma)</label>
-                        <input type="text" id="prod-sizes" placeholder="Ej: S, M, L, XL" required>
+                        <input type="text" id="prod-sizes" required>
                     </div>
                     <div class="input-group">
-                        <label>Colores (separados por coma)</label>
-                        <input type="text" id="prod-colors" placeholder="Ej: Negro, Blanco, Azul" required>
+                        <label>Colores (separadas por coma)</label>
+                        <input type="text" id="prod-colors" required>
                     </div>
                 </div>
-                
                 <div class="input-group">
-                    <label>URLs de Imágenes y/o Video (separadas por coma)</label>
-                    <input type="text" id="prod-images" placeholder="Ingresa URLs de fotos o video (.mp4)" required>
-                    <small style="color: var(--text-light); font-size: 0.8rem;">Puedes poner enlaces de imágenes o un enlace de video MP4 al final.</small>
+                    <label>URLs de Imágenes/Video (separadas por coma)</label>
+                    <input type="text" id="prod-images" required>
                 </div>
-                
                 <div class="input-group">
-                    <label>Descripción del Producto</label>
+                    <label>Descripción</label>
                     <textarea id="prod-desc" rows="3" required></textarea>
                 </div>
-                
                 <div class="form-actions">
                     <button type="button" id="btn-cancel-form" class="secondary-btn">Cancelar</button>
                     <button type="submit" class="primary-btn">Guardar Cambios</button>
@@ -147,7 +184,6 @@
             </form>
         </div>
 
-        <!-- Tabla -->
         <div class="table-container">
             <table class="admin-table">
                 <thead>
@@ -162,6 +198,25 @@
             </table>
         </div>
     </main>
+
+    <!-- Redes Sociales e Instalación -->
+    <section class="social-section" style="padding: 2rem 5%; max-width: 800px; margin: 0 auto;">
+        <h3 class="contact-section-title">Síguenos en Redes Sociales</h3>
+        <div class="social-contact-grid">
+            <a href="https://wa.me/+5804141682547" class="contact-btn btn-whatsapp" target="_blank">WhatsApp</a>
+            <a href="https://instagram.com/" class="contact-btn btn-instagram" target="_blank">Instagram</a>
+            <a href="https://facebook.com/" class="contact-btn btn-facebook" target="_blank">Facebook</a>
+            <button id="btn-install-app" class="contact-btn btn-tiktok" style="cursor: pointer; display: none; border: none; font-family: var(--font-family);">📱 Instalar App</button>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="footer-content">
+            <p>&copy; 2026 Comercializadora PH. Todos los derechos reservados.</p>
+            <a href="#" id="footer-admin-link" class="admin-link">Acceso Personal</a>
+        </div>
+    </footer>
 
     <script src="script.js"></script>
 </body>
