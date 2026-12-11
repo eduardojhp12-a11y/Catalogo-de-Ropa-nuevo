@@ -4,34 +4,53 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catálogo Premium - Comercializadora PH</title>
+    <meta name="description" content="Explora la colección seleccionada de Comercializadora PH: moda, calzado y accesorios para cada ocasión.">
+    <meta name="theme-color" content="#171717">
+    <meta property="og:title" content="Catálogo Premium - Comercializadora PH">
+    <meta property="og:description" content="Diseños seleccionados para expresar tu estilo en cada ocasión.">
+    <meta property="og:type" content="website">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#1a1a1a">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://images.unsplash.com">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <!-- Barra de Navegación -->
-    <nav class="navbar">
-        <div class="nav-brand">Comercializadora PH</div>
+    <nav class="navbar" aria-label="Navegación principal">
+        <div class="nav-brand"><span class="brand-mark">PH</span><span>Comercializadora PH</span></div>
         <div class="nav-links">
-            <button id="btn-catalog" class="nav-btn active">Catálogo</button>
-            <button id="btn-cart" class="nav-btn">🛒 Carrito (<span id="nav-cart-count">0</span>)</button>
+            <button id="btn-catalog" class="nav-btn active" type="button">Catálogo</button>
+            <button id="btn-cart" class="nav-btn" type="button"><span aria-hidden="true">🛒</span> Carrito (<span id="nav-cart-count">0</span>)</button>
             <button id="btn-logout" class="nav-btn hidden">Salir del Panel</button>
         </div>
     </nav>
 
-    <div id="toast-container" class="toast-container"></div>
+    <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
     <!-- Vista: Catálogo -->
     <main id="view-catalog" class="view-section active">
-        <header class="section-header">
-            <h1>Colección Exclusiva</h1>
-            <p>Descubre nuestra selección de piezas premium.</p>
+        <header class="catalog-hero">
+            <div class="hero-content">
+                <span class="hero-eyebrow">Nueva temporada</span>
+                <h1>Colección <em>Exclusiva</em></h1>
+                <p>Diseños seleccionados para expresar tu estilo en cada ocasión.</p>
+                <button type="button" class="hero-btn" onclick="document.getElementById('search-input').focus()">Explorar colección</button>
+            </div>
         </header>
+
+        <div class="trust-strip" aria-label="Beneficios de compra">
+            <div><span>✦</span><p><strong>Selección premium</strong><small>Diseños exclusivos</small></p></div>
+            <div><span>▣</span><p><strong>Pago seguro</strong><small>Múltiples opciones</small></p></div>
+            <div><span>↗</span><p><strong>Envío disponible</strong><small>Atención personalizada</small></p></div>
+        </div>
 
         <div class="shop-controls">
             <div class="search-box">
-                <input type="text" id="search-input" placeholder="Buscar producto por nombre o marca...">
+                <label class="sr-only" for="search-input">Buscar producto por nombre o marca</label>
+                <input type="search" id="search-input" placeholder="Buscar producto por nombre o marca..." autocomplete="off">
+                <button id="clear-search" class="clear-search hidden" type="button" aria-label="Limpiar búsqueda">×</button>
                 <select id="sort-select" class="custom-select sort-select">
                     <option value="default">Relevancia</option>
                     <option value="price-asc">Precio: Menor a Mayor</option>
@@ -45,10 +64,15 @@
                 <button class="filter-btn" data-filter="Mujer">Mujer</button>
                 <button class="filter-btn" data-filter="Unisex">Unisex</button>
                 <button class="filter-btn" data-filter="Niños">Niños</button>
+                <button class="filter-btn" data-filter="Favoritos">♡ Favoritos</button>
             </div>
+            <p id="result-count" class="result-count" aria-live="polite"></p>
         </div>
 
         <div class="catalog-grid" id="product-container"></div>
+        <div id="catalog-load-more" class="catalog-load-more hidden">
+            <button type="button" id="btn-load-more" class="secondary-btn">Ver más productos</button>
+        </div>
         <div id="no-results" class="no-results hidden">
             <p>No se encontraron productos que coincidan con tu búsqueda.</p>
         </div>
@@ -102,6 +126,13 @@
         </div>
     </div>
 
+    <div id="quick-view-modal" class="modal quick-view-modal hidden" role="dialog" aria-modal="true" aria-labelledby="quick-view-name">
+        <div class="modal-content quick-view-content">
+            <button type="button" class="close-modal" id="close-quick-view" aria-label="Cerrar">&times;</button>
+            <div id="quick-view-container"></div>
+        </div>
+    </div>
+
     <!-- Vista: Login -->
     <main id="view-login" class="view-section">
         <div class="login-card">
@@ -129,6 +160,12 @@
             </div>
             <button id="btn-add-new" class="primary-btn">+ Nuevo Producto</button>
         </header>
+
+        <div class="admin-summary" aria-label="Resumen del inventario">
+            <div><strong id="admin-product-count">0</strong><span>Productos</span></div>
+            <div><strong id="admin-stock-genders">4</strong><span>Categorías</span></div>
+            <div><strong id="admin-favorite-count">0</strong><span>Favoritos</span></div>
+        </div>
 
         <div id="product-form-container" class="admin-form-container hidden">
             <h3 id="form-title">Agregar Producto</h3>
@@ -199,24 +236,32 @@
         </div>
     </main>
 
-    <!-- Redes Sociales e Instalación -->
-    <section class="social-section" style="padding: 2rem 5%; max-width: 800px; margin: 0 auto;">
-        <h3 class="contact-section-title">Síguenos en Redes Sociales</h3>
-        <div class="social-contact-grid">
-            <a href="https://wa.me/+5804141682547" class="contact-btn btn-whatsapp" target="_blank">WhatsApp</a>
-            <a href="https://instagram.com/" class="contact-btn btn-instagram" target="_blank">Instagram</a>
-            <a href="https://facebook.com/" class="contact-btn btn-facebook" target="_blank">Facebook</a>
-            <button id="btn-install-app" class="contact-btn btn-tiktok" style="cursor: pointer; display: none; border: none; font-family: var(--font-family);">📱 Instalar App</button>
-        </div>
-    </section>
-
     <!-- Footer -->
     <footer class="main-footer">
         <div class="footer-content">
-            <p>&copy; 2026 Comercializadora PH. Todos los derechos reservados.</p>
-            <a href="#" id="footer-admin-link" class="admin-link">Acceso Personal</a>
+            <div class="footer-brand">
+                <span class="brand-mark footer-mark">PH</span>
+                <div>
+                    <strong>Comercializadora PH</strong>
+                    <p>Moda seleccionada para cada ocasión.</p>
+                </div>
+            </div>
+            <div class="footer-social">
+                <span>Síguenos</span>
+                <div class="footer-social-links">
+                    <a href="https://wa.me/+5804141682547" class="footer-social-link" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a>
+                    <a href="https://instagram.com/" class="footer-social-link btn-instagram" target="_blank" rel="noopener" aria-label="Instagram">IG</a>
+                    <a href="https://facebook.com/" class="footer-social-link btn-facebook" target="_blank" rel="noopener" aria-label="Facebook">FB</a>
+                </div>
+            </div>
+            <button id="btn-install-app" class="footer-install hidden" type="button">Instalar aplicación</button>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Comercializadora PH.</p>
+                <a href="#" id="footer-admin-link" class="admin-link">Acceso personal</a>
+            </div>
         </div>
     </footer>
+    <button type="button" id="back-to-top" class="back-to-top" aria-label="Volver arriba">↑</button>
 
     <script src="script.js"></script>
 </body>
